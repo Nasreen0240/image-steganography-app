@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LSB Image Steganography — Python &amp; Flask</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <h1>LSB Image Steganography</h1>
+      <p>Hide and extract UTF-8 text inside lossless PNG/BMP images using Python, NumPy, Flask, and SQLite.</p>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    {% if error_message %}
+      <div class="alert alert-error" role="alert">{{ error_message }}</div>
+    {% endif %}
+
+    {% if success_message %}
+      <div class="alert alert-success" role="status">{{ success_message }}</div>
+    {% endif %}
+
+    {% if decoded_message is defined and decoded_message is not none %}
+      <section class="card decoded-box">
+        <h2>Extracted Message</h2>
+        <pre class="decoded-text">{{ decoded_message }}</pre>
+      </section>
+    {% endif %}
+
+    <section class="stats-grid" aria-label="Operation summary">
+      <div class="stat-card">
+        <span class="stat-label">Total Operations</span>
+        <strong class="stat-value">{{ stats.total_operations }}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Encode / Decode</span>
+        <strong class="stat-value">{{ stats.encode_count }} / {{ stats.decode_count }}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Bytes Processed</span>
+        <strong class="stat-value">{{ stats.total_bytes_processed }}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Avg Duration (ms)</span>
+        <strong class="stat-value">{{ stats.avg_duration_ms }}</strong>
+      </div>
+    </section>
+
+    <section class="forms-grid">
+      <article class="card">
+        <h2>Encode Secret Message</h2>
+        <p class="muted">Embed text into the least significant bits of RGB channels and download a lossless PNG.</p>
+        <form action="{{ url_for('encode_route') }}" method="post" enctype="multipart/form-data" class="form-stack">
+          <label>
+            Cover Image (PNG or BMP)
+            <input type="file" name="image" accept=".png,.bmp" required />
+          </label>
+          <label>
+            Secret Message (UTF-8)
+            <textarea name="message" rows="4" placeholder="Enter confidential message to embed..." required></textarea>
+          </label>
+          <label>
+            Optional Passphrase
+            <input type="password" name="passphrase" placeholder="Optional keystream passphrase" />
+          </label>
+          <button type="submit" class="btn btn-primary">Encode &amp; Download PNG</button>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>Decode Hidden Message</h2>
+        <p class="muted">Extract an embedded UTF-8 payload from a stego PNG/BMP image.</p>
+        <form action="{{ url_for('decode_route') }}" method="post" enctype="multipart/form-data" class="form-stack">
+          <label>
+            Encoded Image (PNG or BMP)
+            <input type="file" name="image" accept=".png,.bmp" required />
+          </label>
+          <label>
+            Passphrase (if encoded with one)
+            <input type="password" name="passphrase" placeholder="Leave blank if none was set" />
+          </label>
+          <button type="submit" class="btn btn-secondary">Extract Message</button>
+        </form>
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>Recent Operation Log (SQLite)</h2>
+      {% if logs %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Operation</th>
+                <th>Filename</th>
+                <th>Message (Bytes)</th>
+                <th>Image Capacity (Bytes)</th>
+                <th>Duration (ms)</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in logs %}
+                <tr>
+                  <td><span class="pill pill-{{ row.operation }}">{{ row.operation }}</span></td>
+                  <td>{{ row.filename }}</td>
+                  <td>{{ row.message_bytes }}</td>
+                  <td>{{ row.capacity_bytes }}</td>
+                  <td>{{ row.duration_ms }}</td>
+                  <td>{{ row.created_at }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">No steganography operations recorded yet. Encode or decode an image above.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
